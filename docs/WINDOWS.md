@@ -44,10 +44,16 @@ The Linux program runs all of these inside [WSL 2](https://learn.microsoft.com/w
 curl -fsSL https://raw.githubusercontent.com/context-dot-dev/blood-browser/main/install.sh | sh
 ```
 
-Then use it from Windows through `wsl.exe`. Give the full path, because `wsl.exe` doesn't load your shell profile and won't find `blood-browser` alone. In PowerShell, keep the quotes so that `~` means your Linux home. To use a distribution other than your default one, add `-d` and its name after `wsl.exe`.
+Then use it from Windows through `wsl.exe`. Give the full path, because `wsl.exe` doesn't load your shell profile and won't find `blood-browser` alone. Run this command in WSL to find the exact path.
+
+```sh
+realpath ~/.local/bin/blood-browser
+```
+
+Replace `/home/alex/.local/bin/blood-browser` with that output in the examples below. `--exec` runs that exact Linux path without shell expansion. To use a distribution other than your default one, add `-d` and its name before `--exec`.
 
 ```powershell
-wsl.exe '~/.local/bin/blood-browser' version
+wsl.exe --exec /home/alex/.local/bin/blood-browser version
 ```
 
 ### MCP
@@ -59,7 +65,7 @@ Give an MCP client on Windows this entry. The client starts the server in WSL an
   "mcpServers": {
     "blood-browser": {
       "command": "wsl.exe",
-      "args": ["~/.local/bin/blood-browser", "mcp"]
+      "args": ["--exec", "/home/alex/.local/bin/blood-browser", "mcp"]
     }
   }
 }
@@ -68,7 +74,7 @@ Give an MCP client on Windows this entry. The client starts the server in WSL an
 For Claude Code, run this in PowerShell instead.
 
 ```powershell
-claude mcp add blood-browser -- wsl.exe '~/.local/bin/blood-browser' mcp
+claude mcp add blood-browser -- wsl.exe --exec /home/alex/.local/bin/blood-browser mcp
 ```
 
 [MCP.md](MCP.md) covers the tools and how to allow only some of them.
@@ -78,7 +84,7 @@ claude mcp add blood-browser -- wsl.exe '~/.local/bin/blood-browser' mcp
 Start the server from PowerShell and leave it running.
 
 ```powershell
-wsl.exe '~/.local/bin/blood-browser' serve --cdp --port 9222
+wsl.exe --exec /home/alex/.local/bin/blood-browser serve --cdp --port 9222
 ```
 
 With WSL's default network settings, a script on Windows connects to the same address as on Linux.
