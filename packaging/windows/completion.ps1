@@ -16,11 +16,13 @@ $null = New-Module {
             $info.RedirectStandardOutput = $true
             $info.RedirectStandardError = $true
             $info.StandardOutputEncoding = [Text.Encoding]::UTF8
+            $watch = [Diagnostics.Stopwatch]::StartNew()
             $process = [Diagnostics.Process]::Start($info)
             $process.StandardInput.Close()
             $null = $process.StandardError.ReadToEndAsync()
             $output = $process.StandardOutput.ReadToEndAsync()
-            if ($output.Wait(3000)) { $cache[$key] = $output.Result -split '\r?\n' } else { $process.Kill() }
+            $ended = $output.Wait(3000) -and $process.WaitForExit([Math]::Max(0, 3000 - $watch.ElapsedMilliseconds))
+            if (-not $ended) { $process.Kill() } elseif ($process.ExitCode -eq 0) { $cache[$key] = $output.Result -split '\r?\n' }
         }
         $cache[$key]
     }

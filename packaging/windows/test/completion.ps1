@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot '..\completion.ps1'
 $root = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
 $path = $env:PATH
+$Exe = (Resolve-Path -LiteralPath $Exe).ProviderPath
 
 # Without results of ours, PowerShell completes file names. Leave those out unless asked for.
 function Complete([string]$Line, [string[]]$Type = @('ParameterValue', 'ParameterName'), [int]$Cursor = $Line.Length) {
@@ -71,7 +72,9 @@ try {
     $runs = @(Get-Content -LiteralPath (Join-Path $dir 'runs.txt')).Count
     Assert ($runs -eq 2) "Ran the program $runs times instead of twice"
 
-    Use 'failing' "@echo broken 1>&2`r`n@exit /b 3" | Out-Null
+    # Its output looks right, but the program says that it failed.
+    $dir = Use 'failing' "@type `"%~dp0help.txt`"`r`n@exit /b 3"
+    Set-Content -LiteralPath (Join-Path $dir 'help.txt') -Value $help
     Assert (-not (Complete 'blood-browser ')) 'Completed from an error message'
     Use 'unexpected' "@echo {`"json`": [1]}`r`n@echo   --`r`n@echo   -x`r`n@echo Lost: words; and: more" | Out-Null
     $null = Complete 'blood-browser '
