@@ -324,6 +324,7 @@ priv fn one_output(mut page: web.Page, job: Job, what: What, until: u64) -> Outp
             let o = extract.Options { base_url: base_of(page), main_only: job.main_only, links: job.links, images: job.images }
             let root = if job.selector.is_empty() { page.host.doc.root } else { page.find(job.selector)? }
             if what is .Extract {
+                page.host.refresh_forms()
                 let data = extract.select_styled_at(page.host.doc, .Some(page.host.view.styles), job.spec, root)
                 if data == "null" { fail web.LoadError { kind: .BadSelector, message: "spec must be a JSON object" } }
                 page.host.clock.mark("extract")

@@ -157,6 +157,7 @@ priv fn tool_nodes(c:Cdp,mut p:web.Page,args:std.json.Value,unique:bool) -> Vec<
         p.host.enter(doc)
         // Names are made of the words that have a box; a selector alone needs no layout.
         if j_str(args,"role") != "" || j_str(args,"name") != "" || j_str(args,"text") != "" { p.host.ensure_layout() } else { p.host.ensure_style() }
+        p.host.refresh_forms()
         let found = tool_scan(p.host,args,"find")?
         let text = lower_ascii(j_str(args,"text"))
         if unique && text != "" { tool_merge(p.host,mut found,text) }
@@ -182,6 +183,7 @@ priv fn tool_tree(mut c:Cdp,mut p:web.Page,name:str,args:std.json.Value) -> str 
         p.host.enter(doc)
         // Every row tells a name, and names are made of the words that have a box.
         p.host.ensure_layout()
+        p.host.refresh_forms()
         let nodes = tool_scan(p.host,args,name)?
         if nodes.is_empty() { continue }
         let h = p.open_heap(doc) ?? fail no_window()

@@ -30,6 +30,8 @@ pub struct HtmlState {
     pub radio_lists: Map<(u64, str), js.Root> = Map.new()
     pub nav_doc: u32 = 0
     pub decodes: Vec<DecodeWait> = []
+    /// Whether values missed the `pattern` of their field.
+    pub patterns: Map<str, bool> = Map.new()
     pub media_ix: Map<u64, u32> = Map.new()
     pub media: Vec<HtmlMedia> = []
 }
@@ -49,6 +51,8 @@ pub struct FieldState {
     pub spot_y: i32 = 0
     pub constructing: bool = false
     pub files: Option<js.Root> = .None
+    /// The list that `files` keeps alive.
+    pub file_list: Handle = NO_HANDLE
     pub attached: bool = false
     pub validity_bits: u32 = 0
     pub form_value: Option<js.Root> = .None
