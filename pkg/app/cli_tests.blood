@@ -116,7 +116,7 @@ test "CLI output goes through links and devices and leaves them in place" {
         // Relative to the link's own directory.
         std.sys.Fs.symlink("target", link)?
         for sync in ["--no-js", "--sync"] {
-            assert emit(batch(.Screenshot, cli.matches(page_spec(), ["localhost", sync, "-o", link.clone()])?)?, 1, Output { body: b"new" })? == 0
+            assert emit(batch(.Screenshot, cli.matches(page_spec(), ["localhost", sync.clone(), "-o", link.clone()])?)?, 1, Output { body: b"new" })? == 0
             assert std.sys.Fs.lstat(link)?.kind is .Symlink && std.sys.Fs.read_text(target)? == "new"
             std.sys.Fs.write(target, b"something longer")?
         }
