@@ -48,3 +48,44 @@ test "a crisp line under a pixel wide is a faint one of a whole pixel, wherever 
         }
     }
 }
+
+/// Alpha of a 24 by 12 canvas after a crisp stroke in black under a scale.
+priv fn crisp_stroke(sx: f32, sy: f32, d: str, st: Stroke) -> Vec<u8> {
+    let c = Canvas.new(24, 12)
+    c.crisp = true
+    c.set_transform(base.Affine { a: sx, d: sy, ..base.IDENTITY })
+    c.stroke(parse_svg_path(d), st, .Solid(base.BLACK), .SrcOver)
+    let bm = c.finish()
+    let out: Vec<u8> = []
+    for i in 0u64..288 { out.push(bm.px[i * 4 + 3]) }
+    out
+}
+
+test "a crisp line that a transform makes thin in one direction only stays smooth, not lost" {
+    // Half a pixel high, around the boundary of two rows, and two pixels wide if it were upright.
+    let a = crisp_stroke(4.0, 1.0, "M1 2H5", Stroke { width: 0.5 })
+    assert a[1 * 24 + 10] == 64 && a[2 * 24 + 10] == 64 && a[3 * 24 + 10] == 0
+    // Over a pixel both ways it's crisp.
+    let b = crisp_stroke(4.0, 1.0, "M1 2.2H5", Stroke { width: 1.2 })
+    for v in b { assert v == 0 || v == 255 }
+}
+
+test "dashes of a thin crisp line are measured along the path, before the transform" {
+    let st = Stroke { width: 0.25, dash: [2.0, 2.0] }
+    let down = crisp_stroke(2.0, 1.0, "M5.25 1V11", st)
+    for y in 0..12 { assert (down[y * 24 + 10] > 0) == (y is 1 | 2 | 5 | 6 | 9 | 10) }
+    let across = crisp_stroke(2.0, 1.0, "M1 5.5H11", st)
+    for x in 0..24 { assert (across[5 * 24 + x] > 0) == (x >= 2 && x < 22 && (x - 2) % 8 < 4) }
+}
+
+test "crisp shapes with very many edges count against the work a page may do" {
+    let c = Canvas.new(64, 1000)
+    c.crisp = true
+    c.bound_work()
+    let p = Path.new()
+    for i in 0..60000 {
+        p.rect(base.Rect { x: (i % 60).to_f32(), y: 0.0, w: 1.0, h: 1000.0 })
+    }
+    c.fill(p, .NonZero, .Solid(base.BLACK), .SrcOver)
+    assert c.finish().px[3] == 0
+}

@@ -343,6 +343,8 @@ fn Canvas.fill_ink(mut c: Canvas, p: Path, m: base.Affine, rule: FillRule, ink: 
         return
     }
     if !c.window(p, m) || !c.afford(c.scan.w, c.scan.h, if ink.sh.kind is .Image { 100 } else { 1 }) { return }
+    // Each edge is looked at and sorted in every row it reaches.
+    if c.crisp && !c.afford(1, 1, c.scan.visits() * 100) { return }
     c.touch(c.scan.x, c.scan.y, c.scan.x + c.scan.w.to_i32(), c.scan.y + c.scan.h.to_i32())
     if c.crisp { c.scan.sort_rows() } else { c.scan.sort_bands() }
     c.scan.need_row()

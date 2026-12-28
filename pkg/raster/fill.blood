@@ -581,6 +581,13 @@ fn Scan.sort_rows(mut s: Scan) {
 @inline
 priv fn grid(v: f32) -> f32 { (v * 64.0 + 0.5).floor() / 64.0 }
 
+/// How many times `centers` will come across an edge, over all rows.
+fn Scan.visits(s: Scan) -> u64 {
+    let n: u64 = 0
+    for e in s.segs { n += (e.y1.ceil() - e.y0.floor()).to_u64() }
+    n
+}
+
 /// Puts the pixels of row `row` whose centres are inside the shape into `runs`, whole. A centre on the left or
 /// top edge is outside and one on the right or bottom edge inside. `from` is the first edge not reached yet.
 fn Scan.centers(mut s: Scan, row: u32, rule: FillRule, mut from: u64) {
