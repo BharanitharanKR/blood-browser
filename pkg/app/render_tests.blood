@@ -65,6 +65,18 @@ test "inline jobs use the live parsed tree for selector, title and base URL" {
     }
 }
 
+test "chosen files count for selectors and styles once the scripts are done" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let page = "<style>input:valid{color:red}</style><input id=a type=file required><input id=b type=file required><input id=c type=file required><script>const d=new DataTransfer(),e=new DataTransfer();d.items.add(new File(['1'],'a.txt'));a.files=d.files;b.files=e.files;c.files=d.files;c.value='';e.items.add(new File(['2'],'b.txt'))</script>"
+        let j = Job { what: .Html, html: .Some(page), selector: "#a:valid + #b:valid + #c:invalid", wait_selector: "#b:valid", timeout_ms: 5000, width: 80, height: 60 }
+        let o = render(j)
+        assert o.ok() && std.text.from_utf8(o.body)?.contains("id=\"c\"")
+        j.selector = ""
+        j.what = .Screenshot
+        assert render(j).ok()
+    }
+}
+
 test "data HTML through real I/O, parser and both document outputs" {
     provide { std.sys.Host, std.tasks.PoolTasks } {
         let j = Job { what: .Html, url: "data:text/html,%3Ctitle%3EOne%3C/title%3E%3Ch1%3EHello%3C/h1%3E" }

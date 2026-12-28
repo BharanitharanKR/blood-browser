@@ -163,8 +163,7 @@ priv fn input_value(h: Host, n: base.NodeId) -> str {
     if (t == "radio" || t == "checkbox") && !has_html(h.doc, n, "value") { return "on" }
     let field = h.html_api.fields.get(html_key(h, n)) ?? NO_SLOT
     if t == "file" {
-        if field == NO_SLOT || h.html_api.data[field].files.is_none() { return "" }
-        return if h.slots.file_list.at[h.html_api.data[field].file_list.ix].files.is_empty() { "" } else { FAKE_PATH }
+        return if field != NO_SLOT && h.html_api.data[field].has_files { FAKE_PATH } else { "" }
     }
     if field != NO_SLOT && !input_default_mode(t) && h.html_api.data[field].dirty { return input_clean(h.doc, n, t, h.html_api.data[field].value) }
     input_clean(h.doc, n, t, base.own(ha(h.doc, n, "value")))
@@ -300,9 +299,12 @@ priv fn clear_files(mut rt: js.Runtime, n: base.NodeId) {
     let .Some(ix) = rt.host.html_api.fields.get_view(html_key(rt.host, n)) else { return }
     let i = ix.to_owned()
     if rt.host.html_api.data[i].files is .Some(r) {
-        if !input_value(rt.host, n).is_empty() { rt.host.doc.note_state(n) }
+        if rt.host.html_api.data[i].has_files { rt.host.doc.note_state(n) }
+        let list = input_files(rt, n)
+        rt.host.slots.file_list.at[list.ix].fields.retain { f => f != i }
         rt.unroot(r)
         rt.host.html_api.data[i].files = .None
+        rt.host.html_api.data[i].has_files = false
     }
 }
 pub fn HTMLInputElement_files(mut rt: js.Runtime, this: base.NodeId) -> Handle {
@@ -320,8 +322,10 @@ pub fn HTMLInputElement_set_files(mut rt: js.Runtime, this: base.NodeId, value: 
     let v = wrap_file_list(mut rt, value)
     let r = rt.root(v)
     rt.host.html_api.data[i].files = .Some(r)
-    rt.host.html_api.data[i].file_list = value
-    if !input_value(rt.host, this).is_empty() { rt.host.doc.note_state(this) }
+    rt.host.slots.file_list.at[value.ix].fields.push(i)
+    let any = !rt.host.slots.file_list.at[value.ix].files.is_empty()
+    rt.host.html_api.data[i].has_files = any
+    if any { rt.host.doc.note_state(this) }
 }
 
 priv fn input_mail(v: str) -> str {

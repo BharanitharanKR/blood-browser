@@ -86,6 +86,11 @@ test "forms: chosen files and elements of the page's own" {
     check_states(mut rt, "a.value=''; st(a)", "i")?
     check_states(mut rt, "a.files=dt.files; st(a)", "v")?
     check_states(mut rt, "dt.items.remove(0); st(a)", "i")?
+    // Two fields with one list, and one that let go of it.
+    check_states(mut rt, "const a2=a.cloneNode(); a2.files=dt.files; dt.items.add(new File(['2'],'b.txt')); st(a,a2)", "v v")?
+    check_states(mut rt, "a2.value=''; st(a,a2)", "v i")?
+    check_states(mut rt, "dt.items.clear(); dt.items.add(new File(['3'],'c.txt')); st(a,a2)", "v i")?
+    check_states(mut rt, "dt.items.clear(); st(a,a2)", "i i")?
     check_states(mut rt, "customElements.define('x-c', class extends HTMLElement { static formAssociated=true; constructor(){super(); this.i=this.attachInternals()} }); st(c,f)", "v v")?
     check_states(mut rt, "c.i.setValidity({customError:true},'no'); st(c,f)", "i i")?
     check_states(mut rt, "c.i.setValidity({}); st(c,f)", "v v")?

@@ -51,8 +51,8 @@ pub struct FieldState {
     pub spot_y: i32 = 0
     pub constructing: bool = false
     pub files: Option<js.Root> = .None
-    /// The list that `files` keeps alive.
-    pub file_list: Handle = NO_HANDLE
+    /// Whether that list has any: the list itself stays with the script engine, where styles and tools can't look.
+    pub has_files: bool = false
     pub attached: bool = false
     pub validity_bits: u32 = 0
     pub form_value: Option<js.Root> = .None
