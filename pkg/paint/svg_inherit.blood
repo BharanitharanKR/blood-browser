@@ -79,6 +79,12 @@ priv fn svg_stroke(mut p:Painter,g:Svg,n:base.NodeId,a:Pen,q:raster.Path,bounds:
     if a.host is .Some(host) && fixed_stroke(g,n) { p.c.stroke_fixed(q,st,ink,.SrcOver,host,p.m) } else { p.c.stroke(q,st,ink,.SrcOver) }
 }
 
+/// Whether the edges of a shape stay hard, as in a QR code. A list for print leaves that to its reader.
+priv fn svg_crisp(g:Svg,n:base.NodeId) -> bool {
+    let v = svg_property(g,n,css.prop.SHAPE_RENDERING,"shape-rendering")
+    std.text.eq_ignore_ascii_case(v,"crispedges") || std.text.eq_ignore_ascii_case(v,"optimizespeed")
+}
+
 priv fn fixed_stroke(g:Svg,n:base.NodeId) -> bool { svg_property(g,n,css.prop.VECTOR_EFFECT,"vector-effect") == "non-scaling-stroke" }
 
 /// How far a stroke goes out from its path, in the path's units.
