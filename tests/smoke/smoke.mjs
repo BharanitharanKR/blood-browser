@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { decode } from '../lab/png.mjs';
 import { depth } from './depth.mjs';
 
@@ -147,6 +147,21 @@ if (process.platform === 'win32') {
     check(`Windows: ${command} reports the Windows limitation`, r.code === 2 && r.err.includes('not available'), r.err);
   }
 } else {
+  // -o writes through what isn't a file of its own, as a shell redirect does.
+  const pipe = path.join(dir, 'pipe'), target = path.join(dir, 'target.txt'), link = path.join(dir, 'link.txt');
+  execFileSync('mkfifo', [pipe]); fs.writeFileSync(target, 'old'); fs.symlinkSync('target.txt', link);
+  const reader = spawn('cat', [pipe], { timeout: 20000 }), read = [];
+  reader.stdout.on('data', (d) => read.push(d));
+  const ended = new Promise((r) => reader.on('close', r)), hi = ['text', '--html', '<p>hi</p>', '-o'];
+  const piped = await run(...hi, pipe); await ended;
+  check('-o: a named pipe gets the output and stays', piped.code === 0 && Buffer.concat(read).toString().trim() === 'hi' && fs.lstatSync(pipe).isFIFO(), piped.err);
+  const linked = await run(...hi, link);
+  check('-o: a link stays, and its target gets the output', linked.code === 0 && fs.lstatSync(link).isSymbolicLink() && fs.readFileSync(target, 'utf8').trim() === 'hi', linked.err);
+  // Not as root, for whom a mistake here would take the device away.
+  if (process.getuid() !== 0) {
+    const none = await run(...hi, '/dev/null');
+    check('-o: the null device', none.code === 0 && fs.lstatSync('/dev/null').isCharacterDevice(), none.err);
+  }
   const agent = await run('agent', '--no-llm', '--allow-private-networks', '--url', `${base}/start`, '--task', '/extract {"first":"li"}');
   check('agent: a command without a model', agent.code === 0 && agent.out.toString().trim() === '{"first":"first"}', agent.out + agent.err);
   fs.writeFileSync(`${dir}/saved.js`, `await page.goto(${JSON.stringify(`${base}/start`)}); return page.extract({ first: 'li' });`);
