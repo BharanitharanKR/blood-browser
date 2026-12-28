@@ -24,7 +24,8 @@ test "bytes from an idle worker end it without a second result for its last job"
 
 test "past its deadline a job with grace may report a failure but not a success" {
     provide { std.sys.Host, std.os.Libc, std.sys.ProcSys, Sys } {
-        for (failed, grace) in [(true, 1_000_000_000u64), (false, 1_000_000_000u64), (true, 0u64)] {
+        // The last one's answer is read only once its grace is over too.
+        for (failed, grace, heard) in [(true, 1_000_000_000u64, true), (false, 1_000_000_000u64, false), (true, 0u64, false), (true, 1u64, false)] {
             let p = Pool.new(PoolConfig { size: 1 })
             let poller = std.sys.Poll.open()?
             defer { p.stop(mut poller); std.sys.Poll.close(mut poller) ?? () }
@@ -34,7 +35,7 @@ test "past its deadline a job with grace may report a failure but not a success"
             std.sys.Poll.register(mut poller, fd, token_of(0, 1), std.sys.Interest.of(.Readable))?
             // Its time ran out just now.
             p.workers[0] = Worker { state: .Busy, fd, gen: 1, ticket: 7, deadline: std.perf.now_ns(), grace, tx: std.bytes.Bytes.new(), rx: std.bytes.Bytes.new() }
-            p.tick(mut poller)
+            if grace != 1 { p.tick(mut poller) }
             let out = if failed { Output.failed(.NoSuchElement, "nothing matched b in time") } else { Output { body: b"late" } }
             let body = out.encode()
             let frame = std.bytes.Bytes.new()
@@ -49,7 +50,7 @@ test "past its deadline a job with grace may report a failure but not a success"
             }
             let _ = Sys.close(peer)
             assert p.finished.len() == 1
-            if failed && grace > 0 { assert p.finished[0].end is .Answer(o) && o.fail is .NoSuchElement }
+            if heard { assert p.finished[0].end is .Answer(o) && o.fail is .NoSuchElement }
             else { assert p.finished[0].end is .TimedOut }
         }
     }

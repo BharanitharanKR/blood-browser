@@ -328,8 +328,9 @@ pub fn Pool.on_event(mut p: Pool, mut poller: std.sys.Poller, ev: std.sys.PollEv
     if received < 4 + size { return }
     if received > 4 + size { p.finish(mut poller, slot, .Crashed("it broke the protocol")); return }
     // Re-check at completion: a whole short job may fit between two samples.
-    let late = std.perf.now_ns() >= p.workers[slot].deadline
-    if late && p.workers[slot].grace == 0 {
+    let now = std.perf.now_ns()
+    let late = now >= p.workers[slot].deadline
+    if now >= p.workers[slot].deadline + p.workers[slot].grace {
         p.stats.timed_out += 1
         p.finish(mut poller, slot, .TimedOut)
         return
