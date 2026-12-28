@@ -139,6 +139,22 @@ test "CLI output goes through links and devices and leaves them in place" {
     }
 }
 
+test "synced output through a link to nothing yet survives a power loss" {
+    for seed in 0..16 {
+        provide { std.sim.SimDisk() } {
+            provide { std.sys.SimFs } {
+                std.sys.Fs.make_dir_all("/links")?
+                std.sys.Fs.make_dir_all("/out")?
+                std.sys.Fs.symlink("../out/made", "/links/link")?
+                for dir in ["/", "/links", "/out"] { std.sys.Fs.sync_dir_os(std.path.OsPath.from_str(dir))? }
+                write_through("/links/link", b"kept", true)?
+                std.sim.Disk.crash(seed)
+                assert std.sys.Fs.read_text("/out/made")? == "kept"
+            }
+        }
+    }
+}
+
 test "a bare URL keeps the full parser defaults and validates missing script operands" {
     provide { std.sys.Host } {
         for url in ["localhost:8246", "example.test", "file:///tmp/one", "data:text/html,hi"] {
