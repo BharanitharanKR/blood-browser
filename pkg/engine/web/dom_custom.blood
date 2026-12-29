@@ -371,7 +371,7 @@ priv fn upgrade(mut rt: js.Runtime, n: base.NodeId, d: u32) {
     became_custom(mut rt, n)
     if rt.host.dom.custom.defs[d].form {
         rt.host.doc.nodes[n.ix].flags |= dom.F_FORM_ASSOCIATED
-        rt.host.doc.controls.push(n)
+        rt.host.doc.form_states.insert(n.ix, 0)
         rt.host.dom.form_customs.push(FormCustom { node: n })
         check_forms(mut rt)
     }
@@ -427,7 +427,7 @@ pub fn html_construct(mut rt: js.Runtime, new_target: js.Value, cls: u16) -> js.
         rt.host.doc.nodes[n.ix].flags |= dom.F_CUSTOM_DEFINED
         if rt.host.dom.custom.defs[d].form {
             rt.host.doc.nodes[n.ix].flags |= dom.F_FORM_ASSOCIATED
-            rt.host.doc.controls.push(n)
+            rt.host.doc.form_states.insert(n.ix, 0)
             rt.host.dom.form_customs.push(FormCustom { node: n })
         }
         return wrap_node(mut rt, n)

@@ -10,9 +10,9 @@ pub fn Host.refresh_forms(mut h: Host) {
     if known == count && (h.doc.form_version == h.doc.version || only_looks(h)) { h.doc.form_version = h.doc.version; return }
     let next = form_states(mut h)
     let changed: Vec<base.NodeId> = []
-    for n in h.doc.controls {
+    for ix in next.keys_view() {
         // A new element is styled anyway.
-        if n.ix.to_u64() < known && (h.doc.form_states.lookup(n.ix) ?? 0) != (next.lookup(n.ix) ?? 0) { changed.push(n) }
+        if ix.to_u64() < known && h.doc.form_states.lookup(ix) != next.lookup(ix) { changed.push(base.NodeId { ix }) }
     }
     h.doc.form_states = move next
     for n in changed { h.doc.note_state(n) }
@@ -63,8 +63,12 @@ priv fn control_state(h: Host, n: base.NodeId, tag: str, missing: bool) -> (u8, 
 
 priv fn form_states(mut h: Host) -> Map<u32, u8> {
     let out: Map<u32, u8> = Map.new()
-    let controls = h.doc.controls.clone()
-    for n in controls { if html_tag(h.doc, n) is "form" | "fieldset" { out.insert(n.ix, dom.FORM_VALID) } }
+    let controls: Vec<base.NodeId> = []
+    for ix in h.doc.form_states.keys_view() {
+        let n = base.NodeId { ix }
+        controls.push(n)
+        out.insert(ix, if html_tag(h.doc, n) is "form" | "fieldset" { dom.FORM_VALID } else { 0 })
+    }
     let radios = radio_answers(h, controls)
     for n in controls {
         let tag = base.own(html_tag(h.doc, n))

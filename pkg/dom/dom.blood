@@ -187,10 +187,9 @@ pub struct Document {
     pub names: Set<u32> = Set.new()
     /// Shadow roots made so far: with none, nobody has to look for slots.
     pub shadows: u32 = 0
-    /// Form controls, forms and fieldsets, in the order they were made, in the tree or not.
-    pub controls: Vec<base.NodeId> = []
-    /// `FORM_*` bits of those: what `:valid`, `:in-range` and `:placeholder-shown` find. Only the engine knows what
-    /// a control holds, so it fills this in (form_states.blood), as of `form_version` and `form_nodes`.
+    /// Every form control, form and fieldset, in the tree or not, with its `FORM_*` bits: what `:valid`, `:in-range`
+    /// and `:placeholder-shown` find. Only the engine knows what a control holds, so it fills the bits in
+    /// (form_states.blood), as of `form_version` and `form_nodes`.
     pub form_states: Map<u32, u8> = Map.new()
     pub form_version: u64 = 0
     pub form_nodes: u64 = 0
@@ -221,7 +220,7 @@ pub fn Document.at(d: Document, n: base.NodeId) -> view Node { d.nodes[n.ix] }
 priv fn add(mut d: Document, move n: Node) -> base.NodeId {
     let id = base.NodeId { ix: d.nodes.len().to_u32() }
     if n.kind is .Element && n.ns is .Html && (n.name == base.atom.INPUT || n.name == base.atom.BUTTON || n.name == base.atom.SELECT ||
-        n.name == base.atom.TEXTAREA || n.name == base.atom.FORM || n.name == base.atom.FIELDSET) { d.controls.push(id) }
+        n.name == base.atom.TEXTAREA || n.name == base.atom.FORM || n.name == base.atom.FIELDSET) { d.form_states.insert(id.ix, 0) }
     d.nodes.push(move n)
     id
 }
