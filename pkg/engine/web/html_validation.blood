@@ -84,10 +84,11 @@ priv fn control_pattern(pattern: str, values: [str]) -> bool {
     false
 }
 
-priv const MAX_PATTERNS: u64 = 256
 priv fn pattern_key(pattern: str, value: str, items: u64) -> str { "$items ${pattern.len()} $pattern$value" }
-priv fn pattern_missed(h: Host, pattern: str, value: str, items: [str]) -> bool {
-    if h.html_api.patterns.get_view(pattern_key(pattern, value, items.len())) is .Some(b) { return b.to_owned() }
+priv fn pattern_missed(h: Host, n: base.NodeId, pattern: str, value: str, items: [str]) -> bool {
+    if h.html_api.fields.get_view(html_key(h, n)) is .Some(i) && h.html_api.data[i.to_owned()].pattern == pattern_key(pattern, value, items.len()) {
+        return h.html_api.data[i.to_owned()].pattern_miss
+    }
     control_pattern(pattern, items)
 }
 /// Styles ask again after every change of the page, and matching a pattern can be slow.
@@ -98,10 +99,10 @@ priv fn remember_pattern(mut h: Host, n: base.NodeId) {
     let items = pattern_items(h.doc, n, v)
     let pattern = base.own(ha(h.doc, n, "pattern"))
     let key = pattern_key(pattern, v, items.len())
-    if h.html_api.patterns.contains(key) { return }
-    let missed = control_pattern(pattern, items)
-    if h.html_api.patterns.len() >= MAX_PATTERNS { h.html_api.patterns = Map.new() }
-    h.html_api.patterns.insert(move key, missed)
+    let i = field_ix(mut h, n)
+    if h.html_api.data[i].pattern == key { return }
+    h.html_api.data[i].pattern_miss = control_pattern(pattern, items)
+    h.html_api.data[i].pattern = move key
 }
 priv fn pattern_items(d: dom.Document, n: base.NodeId, v: str) -> Vec<str> {
     if input_type(d, n) == "email" && has_html(d, n, "multiple") { v.split(",") } else { [base.own(v)] }
@@ -151,7 +152,7 @@ priv fn flags_given(h: Host, n: base.NodeId, missing: bool) -> u32 {
         if t == "email" {
             for s in values { if !dom.valid_mail(s) { bits |= BAD_TYPE; break } }
         }
-        if has_html(h.doc, n, "pattern") && pattern_missed(h, ha(h.doc, n, "pattern"), v, values) { bits |= BAD_PATTERN }
+        if has_html(h.doc, n, "pattern") && pattern_missed(h, n, ha(h.doc, n, "pattern"), v, values) { bits |= BAD_PATTERN }
     }
     bits
 }
