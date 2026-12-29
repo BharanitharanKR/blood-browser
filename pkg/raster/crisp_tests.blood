@@ -89,3 +89,15 @@ test "crisp shapes with very many edges count against the work a page may do" {
     c.fill(p, .NonZero, .Solid(base.BLACK), .SrcOver)
     assert c.finish().px[3] == 0
 }
+
+test "shear compression preserves both rows of a subpixel crisp stroke" {
+    let c = Canvas.new(24, 6)
+    c.crisp = true
+    c.set_transform(base.Affine { a: 2.0, c: 2.0, d: 0.5, ..base.IDENTITY })
+    c.stroke(parse_svg_path("M-2 4H4"), Stroke { width: 1.0 }, .Solid(base.BLACK), .SrcOver)
+    let bm = c.finish()
+    for row in 0..6 {
+        let a = bm.px[(row * 24 + 10) * 4 + 3]
+        assert a == (if row == 1 || row == 2 { 64 } else { 0 })
+    }
+}
