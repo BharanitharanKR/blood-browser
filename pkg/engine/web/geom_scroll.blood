@@ -256,6 +256,15 @@ priv fn gentler(from: f32, to: f32, port: f32, now: f32, how: ScrollLogicalPosit
 pub fn scroll_into_view(mut h: Host, n: base.NodeId, block: ScrollLogicalPosition, inline: ScrollLogicalPosition, nearest_only: bool) {
     scroll_to_show(mut h, n, .None, block, inline, nearest_only, false)
 }
+/// The same for a picture of `n`: only the boxes around it scroll, as the picture can be of any part of the page,
+/// and what shows already stays where it is.
+priv fn scroll_for_shot(mut h: Host, n: base.NodeId) {
+    for step in scroll_plan(mut h, n, .None, .Center, .Center, false, true) {
+        if step.0 is .Viewport { continue }
+        let end = snapped_end(mut h, step.0, step.1, false)
+        let _ = scroll_to(mut h, step.0, end)
+    }
+}
 /// `part` of it is a rectangle of the document in frame element `n`, all of `n` otherwise.
 priv fn target_rect(mut h: Host, n: base.NodeId, part: Option<base.Rect>) -> base.Rect {
     let .Some(p) = part else { return bounding_rect(mut h, n) }
