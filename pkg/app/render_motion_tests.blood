@@ -176,3 +176,19 @@ test "finish uses the underlying box for endless motion without changing the liv
         assert p.evaluate("[a.playState,a.currentTime,card.offsetWidth]")? == before
     }
 }
+
+test "a picture of an element scrolls the boxes around it and leaves the page alone" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let p = web.Page.open(net.Handle.offline()?,web.PageOptions { width:200.0,height:150.0,scripts:true,visuals:false })
+        defer p.close()
+        let far = "<div style='width:400px;height:300px'></div>"
+        p.host.set_content("<!doctype html><style>body{margin:0}.s{width:100px;height:60px;overflow:auto}.t{width:40px;height:20px;background:lime}</style><div style='height:500px'></div><div class=s id=o>$far<div class=s id=i style='overflow:hidden;margin-left:300px'>$far<div class=t id=t style='margin-left:360px'></div></div></div><div class=s id=k><div class=t id=u></div>$far</div>","https://example.test/")
+        for id in ["t","u"] {
+            let shot = shoot(mut p,Job { selector:"#$id",width:200,height:150 })?
+            assert shot.width == 40 && shot.height == 20
+            let png = image.decode(shot.body,image.Caps.default())?
+            for i in 0..800 { assert png.pixels[i*4] == 0 && png.pixels[i*4+1] == 255 && png.pixels[i*4+2] == 0 }
+        }
+        assert p.evaluate("[o.scrollTop>0,o.scrollLeft>0,i.scrollTop>0,i.scrollLeft>0,k.scrollTop,scrollY]")? == "[true,true,true,true,0,0]"
+    }
+}
