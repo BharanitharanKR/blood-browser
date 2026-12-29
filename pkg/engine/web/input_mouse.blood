@@ -115,6 +115,18 @@ priv fn pointer_target(mut rt: js.Runtime, node: base.NodeId, pt: base.Point, mo
     let _ = mouse_notify(mut rt, n, "mousemove", 0, base.NO_NODE)
 }
 
+/// The pressed element is `:active`, and so is everything around it.
+priv fn press_active(mut h: Host, n: base.NodeId) {
+    release_active(mut h)
+    for x in input_ancestors(h.doc, n) { html_flag(mut h.doc, x, dom.F_ACTIVE, true) }
+}
+/// Looks at every node: the page may have moved or removed what was pressed.
+priv fn release_active(mut h: Host) {
+    for i in 0..h.doc.nodes.len() {
+        if h.doc.nodes[i].flags & dom.F_ACTIVE != 0 { html_flag(mut h.doc, base.NodeId { ix: i.to_u32() }, dom.F_ACTIVE, false) }
+    }
+}
+
 /// Whether the pointer events let mouse events come, and those the press do what it does.
 priv fn click_disabled(d: dom.Document, n: base.NodeId) -> bool {
     n.is_some() && html_tag(d, n) is "button" | "input" | "select" | "textarea" && control_disabled(d, n)
@@ -124,7 +136,7 @@ priv fn input_down(mut rt: js.Runtime, node: base.NodeId, count: i32) -> (bool, 
     rt.host.events.input.pointer_focus = true
     rt.host.events.input.down = true
     let disabled = click_disabled(rt.host.doc, node)
-    if !disabled { html_flag(mut rt.host.doc, node, dom.F_ACTIVE, true) }
+    if !disabled { press_active(mut rt.host, node) }
     let compat = mouse_notify(mut rt, node, "pointerdown", 0, base.NO_NODE)
     let enabled = !disabled && !click_disabled(rt.host.doc, node)
     let go = enabled && compat && mouse_notify(mut rt, node, "mousedown", count, base.NO_NODE)
@@ -154,7 +166,7 @@ priv fn input_down(mut rt: js.Runtime, node: base.NodeId, count: i32) -> (bool, 
 
 priv fn input_up(mut rt: js.Runtime, pressed: base.NodeId, node: base.NodeId, count: i32, compat: bool) {
     rt.host.events.input.down = false
-    if pressed.is_some() { html_flag(mut rt.host.doc, pressed, dom.F_ACTIVE, false) }
+    release_active(mut rt.host)
     let cap = rt.host.events.input.captured
     let n = if cap.is_some() { cap } else { node }
     let _ = mouse_notify(mut rt, n, "pointerup", 0, base.NO_NODE)
