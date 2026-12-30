@@ -107,13 +107,15 @@ priv fn database_image(v: std.json.Value) -> web.DatabaseImage {
     web.DatabaseImage { origin: j_str(v, "origin"), name: j_str(v, "name"), body: j_str(v, "body") }
 }
 
-priv fn publish_databases(mut c: Cdp, mut p: web.Page) {
-    for item in mut p.host.tools.databases {
+priv fn publish_databases(mut c: Cdp, mut p: web.Page) { publish_images(mut c, mut p.host.tools.databases) }
+
+priv fn publish_images(mut c: Cdp, mut images: Vec<web.DatabaseImage>) {
+    for item in mut images {
         if !item.dirty { continue }
         c.tell_front(database_frame(item))
         item.dirty = false
     }
-    p.host.tools.databases.retain { v => !v.body.is_empty() }
+    images.retain { v => !v.body.is_empty() }
 }
 
 /// Sent before the first navigation. Keep the per-origin contents opaque
