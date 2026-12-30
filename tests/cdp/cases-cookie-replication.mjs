@@ -54,6 +54,24 @@ t('cookies retain peer script and HTTP writes while another tab is blocked', asy
   }
 });
 
+t('a cookie that no page could send is refused, with the whole list it is in', async ({ page, context, base, eq, ok }) => {
+  await page.goto(base);
+  const cdp = await context.newCDPSession(page);
+  const url = 'http://a.test/';
+  const names = async () => (await cdp.send('Network.getAllCookies')).cookies.map(c => c.name);
+  const error = (method, params) => cdp.send(method, params).then(() => 'none', e => e.message);
+  await cdp.send('Network.clearBrowserCookies');
+  for (const bad of [{ name: 'a=b' }, { name: 'a;b' }, { value: 'a;b' }, { value: 'a\nb' }, { value: 'x'.repeat(4097) }, { path: 'foo' }, { name: '__Host-n' }, { name: '__Secure-n' }]) {
+    const cookie = { name: 'n', value: '1', url, ...bad };
+    ok((await error('Network.setCookie', cookie)).includes('Sanitizing cookie failed'));
+    for (const method of ['Network.setCookies', 'Storage.setCookies']) ok((await error(method, { cookies: [{ name: 'good', value: '1', url }, cookie] })).includes('Invalid cookie fields'));
+    eq(await names(), []);
+  }
+  eq(await cdp.send('Network.setCookie', { name: '__Host-n', value: '1', url: 'https://a.test/x/y', secure: false }), { success: true });
+  eq(await names(), ['__Host-n']);
+  await cdp.send('Network.clearBrowserCookies');
+});
+
 t('cookie recreation preserves capacity eviction in the sender, context and a new tab', async ({ page, context, base, eq }) => {
   await page.goto(base);
   await page.evaluate(() => {
