@@ -544,13 +544,14 @@ priv fn fits_columns(c:Ctx,first:u32,end:u32,origin:f32,height:f32,n:f32,rows:bo
         if !c.has(at,W_OOF) && row.1 > top + EPS && low > top + height + 0.001 {
             // A long paragraph can need more than one more column.
             loop {
-                count += 1.0
-                if count > n { return false }
                 let split = if rows { NONE } else { break_inside(c,at,top + height - row.1) }
                 let next = if split == NONE { row.1 } else { row.1 + c.t.lines[split].y }
-                let stuck = next <= top + EPS
+                if next <= top + EPS { break }
+                count += 1.0
+                if count > n { return false }
                 top = next
-                if stuck || split == NONE || low <= top + height + 0.001 { break }
+                // One that moved in one piece can still be too tall for the column it came to.
+                if low <= top + height + 0.001 { break }
             }
         }
         at = row.0
