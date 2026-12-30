@@ -107,7 +107,12 @@ pub fn Ctx.layout_columns(mut c:Ctx,b:u32,w:f32,h:f32,ph:f32) -> f32 {
                 let i = first
                 while i != NONE {
                     let row = column_row(c,i,NONE,rows,foot)
-                    if rows || !c.has(i,W_INLINE) { minimum = fmax(minimum,(if i == first { fmax(row.1 - cursor,0.0) } else { 0.0 }) + row.2) }
+                    let above = if i == first { fmax(row.1 - cursor,0.0) } else { 0.0 }
+                    // A paragraph that lines can be taken from needs room for its first two, and for its last ones
+                    // with what is below them. Anything else moves in one piece.
+                    let split = if rows { NONE } else { break_inside(c,i,std.f32.INFINITY) }
+                    if split == NONE { minimum = fmax(minimum,above + row.2) }
+                    else { minimum = fmax(minimum,fmax(above + c.t.lines[c.t.boxes[i].lines_from + 2].y,row.2 - c.t.lines[split].y)) }
                     i = row.0
                 }
             }
@@ -116,7 +121,7 @@ pub fn Ctx.layout_columns(mut c:Ctx,b:u32,w:f32,h:f32,ph:f32) -> f32 {
             let limit = fmax(minimum,(last - cursor) / n)
             // Whole blocks often cannot pack into the average height. Find
             // the first feasible height without laying out any contents again.
-            if n > 1.0 && first != at && c.t.boxes[first].next != at {
+            if n > 1.0 && first != at && (host != b || c.t.boxes[first].next != at) {
                 // Search integral layout units so a feasible exact boundary
                 // is used both for the fragments and their bounding box.
                 limit = (limit * 64.0).ceil() / 64.0

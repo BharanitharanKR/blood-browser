@@ -103,3 +103,36 @@ test "columns divide the rows of a table" {
     assert places[2].x == 110.0 && places[2].y == 0.0
     assert places[3].x == 110.0 && places[3].y == 10.0
 }
+
+test "a box in columns keeps its padding with the lines beside it" {
+    // How many lines each paragraph has, then the height of the columns and the width of the box in Chrome.
+    let cases:Vec<(str,Vec<u32>,str)> = [
+        ("padding:5px",[1],"20 100"), ("border:1px solid",[1],"12 100"), ("padding-bottom:50px",[1,1,1],"60 210")
+        ("padding:5px",[3],"25 210"), ("padding:5px",[4],"25 210"), ("padding:5px",[5],"35 210"), ("padding:5px",[7],"45 210")
+        ("padding-bottom:20px",[3],"30 210"), ("padding:5px",[2,3],"35 210"), ("",[3],"20 210")
+    ]
+    for t in cases {
+        let d = dom.Document.new()
+        let a = d.create_element("div")
+        let b = d.create_element("div")
+        d.append(d.root,a)
+        d.append(a,b)
+        d.set_attr(a,base.atom.STYLE,"columns:2;column-gap:10px;width:210px;line-height:10px")
+        d.set_attr(b,base.atom.STYLE,t.0)
+        for lines in t.1 {
+            let p = d.create_element("div")
+            d.append(b,p)
+            for i in 0..lines {
+                let text = d.create_text("a")
+                d.append(p,text)
+                if i + 1 < lines { let br = d.create_element("br"); d.append(p,br) }
+            }
+        }
+        let e = css.Engine.new(css.Media {})
+        e.set_sheets([css.parse_sheet("div{display:block}","")])
+        let s = e.style_all(mut d)
+        let db = fonts.FontDb.new()
+        let out = run(d,s,mut db,Map.new(),Options { viewport:base.Size { w:800.0,h:600.0 } })
+        assert "${out.page_rect(out.of_node[a.ix]).h.to_i32()} ${out.page_rect(out.of_node[b.ix]).w.to_i32()}" == t.2
+    }
+}
