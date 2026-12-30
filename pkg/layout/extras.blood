@@ -132,7 +132,9 @@ pub fn Ctx.layout_columns(mut c:Ctx,b:u32,w:f32,h:f32,ph:f32) -> f32 {
                 limit = if at == NONE && c.has(b,W_FILL_AUTO) { h - used } else { fmin(limit,h - used) }
             }
             let set = column_set(mut c,first,at,cursor,top + used,limit,step,dx,end,rows,foot)
-            used += set.0
+            // Columns of a given height that fill one by one are filled to the end by a wrapper that goes on.
+            let full = host != b && set.1 > 0.0 && at == NONE && c.has(b,W_FILL_AUTO) && !h.is_nan() && h > used
+            used += if full { fmax(set.0,limit) } else { set.0 }
             spread = fmax(spread,set.1)
             if at == NONE { break }
             let m = c.t.boxes[at].margin
