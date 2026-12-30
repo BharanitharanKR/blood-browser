@@ -303,6 +303,8 @@ pub struct Cookie {
     pub http_only: bool = false
     /// "Strict", "Lax", "None" or "" when the server didn't say.
     pub same_site: str = ""
+    /// Unix seconds when it got its value, 0 if unknown.
+    pub created: i64 = 0
 }
 
 pub struct Proxy {

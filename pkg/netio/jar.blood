@@ -182,7 +182,7 @@ pub fn Jar.set_line(mut jar: Jar, u: std.url.Url, line: str, src: CookieFrom, re
     if parts.is_empty() { return }
     // Without "=" it is a value without a name.
     let (name, value) = if (try parts[0].find("=")) is .Ok(eq) { (net.own(parts[0][0..eq]).trim(), net.own(parts[0][eq + 1..]).trim()) } else { ("", parts[0].trim()) }
-    let c = Cookie { name: move name, value: move value, domain: u.host.clone(), host_only: true }
+    let c = Cookie { name: move name, value: move value, domain: u.host.clone(), host_only: true, created: now }
     if std.bytes.rfind_byte(u.path, '/') is .Some(last) && last > 0 { c.path = net.own(u.path[0..last]) }
     c.source_scheme = if u.scheme is "https" | "wss" { "Secure" } else { "NonSecure" }
     let root = false
@@ -228,6 +228,8 @@ pub fn Jar.set_line(mut jar: Jar, u: std.url.Url, line: str, src: CookieFrom, re
         if src == .Script && old.http_only && c.domain == old.domain && c.path == old.path { return }
         if !secure && old.secure && (matches_domain(c.domain, old.domain) || matches_domain(old.domain, c.domain)) && matches_path(c.path, old.path) { return }
     }
+        // Writing the same value again doesn't make it new.
+        if same_cookie(old, c) && old.value == c.value { c.created = old.created }
     jar.put(move c, now, true)
 }
 
