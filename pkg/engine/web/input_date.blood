@@ -282,8 +282,8 @@ priv fn date_key(mut rt: js.Runtime, n: base.NodeId, t: str, k: KeyStroke) {
     e.at = std.num.min(e.at, order.len() - 1)
     let p = order[e.at]
     match k.key {
-        "ArrowLeft" => { date_settle(mut e, p); if e.at > 0 { e.at -= 1 } }
-        "ArrowRight" => { date_settle(mut e, p); if e.at + 1 < order.len() { e.at += 1 } }
+        "ArrowLeft" => { if e.at == 0 { return }; date_settle(mut e, p); e.at -= 1 }
+        "ArrowRight" => { if e.at + 1 >= order.len() { return }; date_settle(mut e, p); e.at += 1 }
         "ArrowUp" | "ArrowDown" => { e.typed = ""; date_step(rt, n, mut e, p, k.key == "ArrowUp") }
         "Backspace" | "Delete" => { e.typed = ""; e.parts[p] = -1 }
         _ => {
