@@ -51,8 +51,8 @@ pub struct FieldState {
     pub files: Option<js.Root> = .None
     /// Whether that list has any: the list itself stays with the script engine, where styles and tools can't look.
     pub has_files: bool = false
-    /// The `pattern` and value last matched, and whether that missed.
-    pub pattern: str = ""
+    /// A digest of the `pattern` and value last matched, 0 before any, and whether that missed.
+    pub pattern: u64 = 0
     pub pattern_miss: bool = false
     pub attached: bool = false
     pub validity_bits: u32 = 0

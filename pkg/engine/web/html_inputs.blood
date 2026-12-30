@@ -300,8 +300,6 @@ priv fn clear_files(mut rt: js.Runtime, n: base.NodeId) {
     let i = ix.to_owned()
     if rt.host.html_api.data[i].files is .Some(r) {
         if rt.host.html_api.data[i].has_files { rt.host.doc.note_state(n) }
-        let list = input_files(rt, n)
-        rt.host.slots.file_list.at[list.ix].fields.retain { f => f != i }
         rt.unroot(r)
         rt.host.html_api.data[i].files = .None
         rt.host.html_api.data[i].has_files = false
@@ -322,7 +320,6 @@ pub fn HTMLInputElement_set_files(mut rt: js.Runtime, this: base.NodeId, value: 
     let v = wrap_file_list(mut rt, value)
     let r = rt.root(v)
     rt.host.html_api.data[i].files = .Some(r)
-    rt.host.slots.file_list.at[value.ix].fields.push(i)
     let any = !rt.host.slots.file_list.at[value.ix].files.is_empty()
     rt.host.html_api.data[i].has_files = any
     if any { rt.host.doc.note_state(this) }

@@ -84,7 +84,7 @@ priv fn control_pattern(pattern: str, values: [str]) -> bool {
     false
 }
 
-priv fn pattern_key(pattern: str, value: str, items: u64) -> str { "$items ${pattern.len()} $pattern$value" }
+priv fn pattern_key(pattern: str, value: str, items: u64) -> u64 { std.bytes.load_u64_le(std.hash.blake3("$items ${pattern.len()} $pattern$value"), 0) }
 priv fn pattern_missed(h: Host, n: base.NodeId, pattern: str, value: str, items: [str]) -> bool {
     if h.html_api.fields.get_view(html_key(h, n)) is .Some(i) && h.html_api.data[i.to_owned()].pattern == pattern_key(pattern, value, items.len()) {
         return h.html_api.data[i.to_owned()].pattern_miss
@@ -102,7 +102,7 @@ priv fn remember_pattern(mut h: Host, n: base.NodeId) {
     let i = field_ix(mut h, n)
     if h.html_api.data[i].pattern == key { return }
     h.html_api.data[i].pattern_miss = control_pattern(pattern, items)
-    h.html_api.data[i].pattern = move key
+    h.html_api.data[i].pattern = key
 }
 priv fn pattern_items(d: dom.Document, n: base.NodeId, v: str) -> Vec<str> {
     if input_type(d, n) == "email" && has_html(d, n, "multiple") { v.split(",") } else { [base.own(v)] }

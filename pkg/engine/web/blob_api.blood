@@ -14,11 +14,7 @@ pub struct Blob {
     /// Someone chose it from disk; no script made it.
     pub disk: bool = false
 }
-pub struct FileList {
-    pub files: Vec<js.Value> = []
-    /// The fields that show this list, as indexes of `HtmlState.data`: a page can still change it by its `DataTransfer`.
-    pub fields: Vec<u32> = []
-}
+pub struct FileList { pub files: Vec<js.Value> = [] }
 pub fn FileList.trace(x: FileList, mut m: Trace) { for f in x.files { m.value(f) } }
 
 priv fn blob_type(s: str) -> str {
