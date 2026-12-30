@@ -111,3 +111,12 @@ test "forms: styles follow a value that a script writes" {
     check_states(mut rt, "a.value=''; a.matches(':invalid'); f.className=''; all()", "13456")?
     check_states(mut rt, "f.className='k'; a.value='y'; f.style.margin='1px'; all()", "20000")?
 }
+
+test "a :valid rule added to a sheet in use styles the controls there are" {
+    let p = input_page("<style id=s>input{color:rgb(1,1,1)}</style><input id=a required><input id=b required value=x>")?
+    defer p.close()
+    assert p.evaluate("var a=document.querySelector('#a'),b=document.querySelector('#b'),on=()=>getComputedStyle(a).color+getComputedStyle(b).color;on()")? == "\"rgb(1, 1, 1)rgb(1, 1, 1)\""
+    let _ = p.evaluate("a.value='x';b.value='';var s=document.querySelector('#s').sheet;s.insertRule('input:valid{color:rgb(2,2,2)}',s.cssRules.length)")?
+    assert p.evaluate("on()")? == "\"rgb(2, 2, 2)rgb(1, 1, 1)\""
+    assert p.evaluate("a.value='';b.value='x';on()")? == "\"rgb(1, 1, 1)rgb(2, 2, 2)\""
+}
