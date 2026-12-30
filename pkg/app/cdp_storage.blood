@@ -65,6 +65,8 @@ priv fn storage_command(mut f: Front, s: u32, method: str, params: std.json.Valu
                     one = std.json.ObjectBuilder.finish(move o)
                 }
                 let ck = cookie_of(one)?
+                // Pages would never send it. One of these in a list keeps the others out too.
+                if !net.cookie_well_formed(ck) { fail cdp_params(if single { "Sanitizing cookie failed" } else { "Invalid cookie fields" }) }
                 // Refused as from a page, without a word.
                 if ck.same_site == "None" && !ck.secure { continue }
                 put_cookie(mut all, move ck, unix)
