@@ -2,20 +2,21 @@
 /// a document, not what its controls hold, so the answers of `checkValidity()` are written into the document for it.
 namespace web
 
-/// Bring `doc.form_states` up to date. Every difference is logged as a change of state, which is what restyles
+/// Bring what `doc.form_state` tells up to date. Every difference is logged as a change of state, which is what restyles
 /// a control that a script filled in, and the form around it.
 pub fn Host.refresh_forms(mut h: Host) {
     let count = h.doc.nodes.len()
     let known = h.doc.form_nodes
     if known == count && (h.doc.form_version == h.doc.version || only_looks(h)) { h.doc.form_version = h.doc.version; return }
-    let next = form_states(mut h)
-    let changed: Vec<base.NodeId> = []
-    for ix in next.keys_view() {
+    let parts = h.doc.form_parts()
+    let next = form_states(mut h, parts)
+    for n in parts {
+        let bits = next.get(n.ix) ?? 0
+        if h.doc.form_state(n) == bits { continue }
+        h.doc.set_form_state(n, bits)
         // A new element is styled anyway.
-        if ix.to_u64() < known && h.doc.form_states.lookup(ix) != next.lookup(ix) { changed.push(base.NodeId { ix }) }
+        if n.ix.to_u64() < known { h.doc.note_state(n) }
     }
-    h.doc.form_states = move next
-    for n in changed { h.doc.note_state(n) }
     h.doc.form_nodes = count
     h.doc.form_version = h.doc.version
 }
@@ -44,8 +45,8 @@ pub fn Host.refresh_control(mut h: Host, n: base.NodeId) {
     if !(tag is "input" | "textarea" | "select" | "button") && !html_custom_control(h.doc, n) { return }
     if tag == "input" { remember_pattern(mut h, n) }
     let (bits, _) = control_state(h, n, tag, value_missing(h, n))
-    if (h.doc.form_states.lookup(n.ix) ?? 0) == bits { return }
-    h.doc.form_states.insert(n.ix, bits)
+    if h.doc.form_state(n) == bits { return }
+    h.doc.set_form_state(n, bits)
     h.doc.note_state(n)
 }
 
@@ -61,14 +62,9 @@ priv fn control_state(h: Host, n: base.NodeId, tag: str, missing: bool) -> (u8, 
     (bits, flags != 0)
 }
 
-priv fn form_states(mut h: Host) -> Map<u32, u8> {
+priv fn form_states(mut h: Host, controls: [base.NodeId]) -> Map<u32, u8> {
     let out: Map<u32, u8> = Map.new()
-    let controls: Vec<base.NodeId> = []
-    for ix in h.doc.form_states.keys_view() {
-        let n = base.NodeId { ix }
-        controls.push(n)
-        out.insert(ix, if html_tag(h.doc, n) is "form" | "fieldset" { dom.FORM_VALID } else { 0 })
-    }
+    for n in controls { out.insert(n.ix, if html_tag(h.doc, n) is "form" | "fieldset" { dom.FORM_VALID } else { 0 }) }
     let radios = radio_answers(h, controls)
     for n in controls {
         let tag = base.own(html_tag(h.doc, n))

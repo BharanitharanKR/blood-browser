@@ -92,7 +92,7 @@ pub struct Engine {
     /// `dirty` for no other reason than sheets.
     priv sheets_only:bool = false
     priv escapes: Escapes = Escapes {}
-    /// Some selector looks at `Document.form_states`: have them ready before styles are made.
+    /// Some selector looks at `Document.form_state`: have them ready before styles are made.
     pub reads_forms: bool = false
     priv selective:bool = true
     /// How far the animations of an element or pseudo-element are, lowest first: animate.blood.

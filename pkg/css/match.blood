@@ -584,7 +584,7 @@ pub fn disabled(d: dom.Document, n: base.NodeId) -> bool {
 }
 /// What a control holds is not in the document: whoever runs the page says what follows from it.
 priv fn form_state(d: dom.Document, n: base.NodeId, bit: u8) -> bool {
-    d.form_states.lookup(n.ix) is .Some(bits) && bits & bit != 0
+    d.form_state(n) & bit != 0
 }
 priv fn checked(d: dom.Document, n: base.NodeId, original: bool) -> bool {
     let el = d.at(n)

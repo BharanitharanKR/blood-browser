@@ -3,7 +3,7 @@ namespace css
 @derive(Copy, Show)
 pub struct BadSelector {}
 pub struct SelectorList { priv items: Vec<Selector> = [] }
-/// Whether it asks for something in `Document.form_states`, which then has to be up to date.
+/// Whether it asks for something in `Document.form_state`, which then has to be up to date.
 pub fn SelectorList.reads_forms(l: SelectorList) -> bool {
     for s in l.items { if reads_forms(s) { return true } }
     false
