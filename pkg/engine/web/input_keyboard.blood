@@ -334,7 +334,7 @@ priv fn rich_key(mut rt: js.Runtime, n: base.NodeId, k: KeyStroke) {
     let _ = edit_apply(mut rt, n, kind, data)
 }
 
-/// Arrow keys on controls that aren't text: another option, another radio button, a step of a range.
+/// Arrow keys on controls that aren't text: another option, another radio button, a step of a range or of a part of a date.
 priv fn control_key(mut rt: js.Runtime, n: base.NodeId, typ: str, k: KeyStroke) {
     if k.ctrl || k.alt || k.meta || control_disabled(rt.host.doc, n) { return }
     let on = k.key is "ArrowDown" | "ArrowRight"
@@ -363,6 +363,7 @@ priv fn control_key(mut rt: js.Runtime, n: base.NodeId, typ: str, k: KeyStroke) 
             return
         }
     } else if typ == "range" && (on || back) { step_input(mut rt, n, k.key is "ArrowUp" | "ArrowRight") }
+    else if temporal(typ) { date_key(mut rt, n, typ, k) }
 }
 
 priv fn step_input(mut rt: js.Runtime, n: base.NodeId, up: bool) {
