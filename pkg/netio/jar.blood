@@ -1,6 +1,9 @@
 namespace net
 
 priv const COOKIE_CHANGE_BATCH: u64 = 128
+/// How long a cookie that says nothing about SameSite still goes along with a cross-site POST navigation, as
+/// in Chrome: sign-in pages come back that way.
+priv const LAX_POST_SECONDS: i64 = 120
 
 @derive(Copy, Eq)
 pub enum CookieFrom { Http, Script }
@@ -225,15 +228,16 @@ pub fn Jar.set_line(mut jar: Jar, u: std.url.Url, line: str, src: CookieFrom, re
     if c.secure && !secure { return }
     for old in jar.list {
         if old.partition != c.partition || old.cross_site_ancestor != c.cross_site_ancestor || old.name != c.name || stale(old, now) { continue }
+        // Writing the same value again doesn't make it new.
+        if same_cookie(old, c) && old.value == c.value { c.created = old.created }
         if src == .Script && old.http_only && c.domain == old.domain && c.path == old.path { return }
         if !secure && old.secure && (matches_domain(c.domain, old.domain) || matches_domain(old.domain, c.domain)) && matches_path(c.path, old.path) { return }
     }
-        // Writing the same value again doesn't make it new.
-        if same_cookie(old, c) && old.value == c.value { c.created = old.created }
     jar.put(move c, now, true)
 }
 
-pub fn Jar.header(jar: Jar, u: std.url.Url, rel: SiteRel, nav: bool, now: i64, script: bool = false, top: str = "", ancestor: bool = false) -> str {
+/// `nav` is a page navigation by GET or HEAD, `post` one by another method.
+pub fn Jar.header(jar: Jar, u: std.url.Url, rel: SiteRel, nav: bool, now: i64, script: bool = false, top: str = "", ancestor: bool = false, post: bool = false) -> str {
     let site: Option<str> = .None
     let keys: Vec<u64> = []
     for i in 0..jar.list.len() {
@@ -243,7 +247,8 @@ pub fn Jar.header(jar: Jar, u: std.url.Url, rel: SiteRel, nav: bool, now: i64, s
             if c.cross_site_ancestor != ancestor || !(site is .Some(key) && c.partition == key) { continue }
         }
         if stale(c, now) || (script && c.http_only) || (c.secure && !is_trustworthy(u)) { continue }
-        if rel == .Cross && c.same_site != "None" && (!nav || c.same_site == "Strict") { continue }
+        let fresh = post && c.same_site == "" && c.created > 0 && now - c.created <= LAX_POST_SECONDS
+        if rel == .Cross && c.same_site != "None" && (!nav || c.same_site == "Strict") && !fresh { continue }
         if u.host != c.domain && (c.host_only || !matches_domain(u.host, c.domain)) { continue }
         if matches_path(u.path, c.path) { keys.push(i) }
     }
