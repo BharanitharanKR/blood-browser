@@ -261,9 +261,11 @@ pub fn scroll_into_view(mut h: Host, n: base.NodeId, block: ScrollLogicalPositio
 priv fn scroll_for_shot(mut h: Host, n: base.NodeId) {
     for step in scroll_plan(mut h, n, .None, .Center, .Center, false, true) {
         if step.0 is .Viewport { continue }
-        let end = snapped_end(mut h, step.0, step.1, false)
-        let _ = scroll_to(mut h, step.0, end)
+        // A mandatory snap point can put an unrelated element in the shot.
+        let _ = scroll_to(mut h, step.0, step.1)
     }
+    // scroll_to dirties scroll timelines. Sample them before measuring the clip.
+    if h.cssom.motion_dirty { h.layout_for("output") }
 }
 /// `part` of it is a rectangle of the document in frame element `n`, all of `n` otherwise.
 priv fn target_rect(mut h: Host, n: base.NodeId, part: Option<base.Rect>) -> base.Rect {

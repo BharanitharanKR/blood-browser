@@ -208,3 +208,18 @@ test "selector scroll uses the finished position of an animated spacer" {
         for i in 0..800 { assert png.pixels[i*4] == 0 && png.pixels[i*4+1] == 255 && png.pixels[i*4+2] == 0 }
     }
 }
+
+test "selector shots reveal unsnapped targets and resample scroll animations" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        for (port,ink,after) in [
+            ("scroll-snap-type:y mandatory","","<div style='height:200px'></div><div style='height:100px;scroll-snap-align:start'></div>")
+            ("","animation:fade auto linear both;animation-timeline:scroll()","")
+        ] {
+            let html = "<!doctype html><style>body{margin:0}@keyframes fade{from{opacity:0}to{opacity:1}}</style><div style='width:100px;height:100px;overflow:auto;$port'><div style='height:180px;scroll-snap-align:start'></div><div id=t style='width:40px;height:20px;background:lime;$ink'></div>$after</div>"
+            let o = render(Job { width:200,height:150,selector:"#t",animations:"finish",html:.Some(html) })
+            assert o.ok() && o.width == 40 && o.height == 20
+            let png = image.decode(o.body,image.Caps.default())?
+            for i in 0..800 { assert png.pixels[i*4] == 0 && png.pixels[i*4+1] == 255 && png.pixels[i*4+2] == 0 }
+        }
+    }
+}
