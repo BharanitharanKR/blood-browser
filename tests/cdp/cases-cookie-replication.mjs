@@ -135,7 +135,7 @@ t('a new cookie without SameSite goes along with a form that another site posts'
     res.setHeader('content-type', 'text/html');
     res.end(`<title>${pathname}</title><iframe name=inner></iframe><form method=post action="http://localhost:${port}/who"></form>`);
   });
-  await new Promise(resolve => site.listen(0, resolve));
+  await new Promise(resolve => site.listen(0, '127.0.0.1', resolve));
   const port = site.address().port;
   const post = async (path, target = '') => {
     await page.goto(`http://127.0.0.1:${port}/form`);
@@ -146,7 +146,10 @@ t('a new cookie without SameSite goes along with a form that another site posts'
       form.target = target;
       form.submit();
     }, [path, target]);
-    if (target) while (got.length < count) await page.waitForTimeout(10);
+    if (target) {
+      const until = Date.now() + 5000;
+      while (got.length < count && Date.now() < until) await page.waitForTimeout(10);
+    }
     else await page.waitForFunction(() => document.title === '/who');
     eq(got.length, count);
   };
