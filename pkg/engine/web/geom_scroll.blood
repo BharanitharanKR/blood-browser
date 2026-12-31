@@ -259,13 +259,17 @@ pub fn scroll_into_view(mut h: Host, n: base.NodeId, block: ScrollLogicalPositio
 /// The same for a picture of `n`: only the boxes around it scroll, as the picture can be of any part of the page,
 /// and what shows already stays where it is.
 priv fn scroll_for_shot(mut h: Host, n: base.NodeId) {
-    for step in scroll_plan(mut h, n, .None, .Center, .Center, false, true) {
-        if step.0 is .Viewport { continue }
-        // A mandatory snap point can put an unrelated element in the shot.
-        let _ = scroll_to(mut h, step.0, step.1)
+    // A scroll timeline can move the target during layout. Replan once,
+    // without chasing a feedback loop between scroll position and size.
+    for _ in 0..2 {
+        for step in scroll_plan(mut h, n, .None, .Center, .Center, false, true) {
+            if step.0 is .Viewport { continue }
+            // A mandatory snap point can put an unrelated element in the shot.
+            let _ = scroll_to(mut h, step.0, step.1)
+        }
+        if !h.cssom.motion_dirty { break }
+        h.layout_for("output")
     }
-    // scroll_to dirties scroll timelines. Sample them before measuring the clip.
-    if h.cssom.motion_dirty { h.layout_for("output") }
 }
 /// `part` of it is a rectangle of the document in frame element `n`, all of `n` otherwise.
 priv fn target_rect(mut h: Host, n: base.NodeId, part: Option<base.Rect>) -> base.Rect {

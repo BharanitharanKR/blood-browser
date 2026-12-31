@@ -223,3 +223,20 @@ test "selector shots reveal unsnapped targets and resample scroll animations" {
         }
     }
 }
+
+test "selector scroll follows a target moved by a scroll-driven spacer" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let o = render(Job {
+            width:200,height:150,selector:"#t",animations:"finish"
+            html:.Some("""
+                <!doctype html><style>body{margin:0}@keyframes grow{from{height:180px}to{height:240px}}</style>
+                <div style="width:100px;height:100px;overflow:auto;overflow-anchor:none">
+                <div style="height:180px;animation:grow auto linear both;animation-timeline:scroll()"></div>
+                <div id=t style="width:40px;height:20px;background:lime"></div></div>
+                """)
+        })
+        assert o.ok() && o.width == 40 && o.height == 20
+        let png = image.decode(o.body,image.Caps.default())?
+        for i in 0..800 { assert png.pixels[i*4] == 0 && png.pixels[i*4+1] == 255 && png.pixels[i*4+2] == 0 }
+    }
+}
