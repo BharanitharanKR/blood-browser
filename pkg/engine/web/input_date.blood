@@ -119,10 +119,10 @@ priv fn date_open(mut rt: js.Runtime, n: base.NodeId, t: str) -> DateEdit {
         e.kind = base.own(t)
         e.parts = date_split(t, x)
         e.typed = ""
-        let step = input_step(rt.host.doc, n, t)
-        e.millis = e.parts[PART_MS] > 0 || js.num.fmod(step, 1000.0) != 0.0
-        e.seconds = e.millis || e.parts[PART_SECOND] > 0 || js.num.fmod(step, 60000.0) != 0.0
     }
+    let step = input_step(rt.host.doc, n, t)
+    e.millis = e.parts[PART_MS] > 0 || js.num.fmod(step, 1000.0) != 0.0
+    e.seconds = e.millis || e.parts[PART_SECOND] > 0 || js.num.fmod(step, 60000.0) != 0.0
     if e.focus != rt.host.html_api.focus_moves {
         e.focus = rt.host.html_api.focus_moves
         e.at = 0

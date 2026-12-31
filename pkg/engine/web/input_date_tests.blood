@@ -118,3 +118,16 @@ test "input: a date input tells the page of each new value and keeps half of one
     let _ = date_trail(mut p, "date value=2024-05-06", "'0")?
     assert p.evaluate("log='';x.blur();log+x.value")? == "\"ic2024-01-06\""
 }
+
+test "input: temporal editing follows a new step and replacement default" {
+    let p = input_page("")?
+    defer p.close()
+    let _ = date_trail(mut p, "time value=13:45 step=60", "R")?
+    let _ = p.evaluate("x.step='1'")?
+    p.press("ArrowRight")?
+    p.press("ArrowUp")?
+    assert p.evaluate("x.value")? == "\"13:45:01\""
+    let _ = date_trail(mut p, "date", "'05")?
+    assert p.evaluate("x.validity.badInput")? == "true"
+    assert p.evaluate("x.setAttribute('value','2024-01-02');x.value==='2024-01-02' && !x.validity.badInput")? == "true"
+}
