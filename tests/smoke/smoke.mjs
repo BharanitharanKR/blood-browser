@@ -172,18 +172,28 @@ if (process.platform === 'win32') {
   // -o writes through what isn't a file of its own, as a shell redirect does.
   const pipe = path.join(dir, 'pipe'), target = path.join(dir, 'target.txt'), link = path.join(dir, 'link.txt');
   execFileSync('mkfifo', [pipe]); fs.writeFileSync(target, 'old'); fs.symlinkSync('target.txt', link);
-  const reader = spawn('cat', [pipe], { timeout: 20000 }), read = [];
-  reader.stdout.on('data', (d) => read.push(d));
-  const ended = new Promise((r) => reader.on('close', r)), hi = ['text', '--html', '<p>hi</p>', '-o'];
-  const piped = await run(...hi, pipe); await ended;
-  check('-o: a named pipe gets the output and stays', piped.code === 0 && Buffer.concat(read).toString().trim() === 'hi' && fs.lstatSync(pipe).isFIFO(), piped.err);
+  const hi = ['text', '--html', '<p>hi</p>', '-o'];
+  // The tiny result fits in the pipe buffer. Open before spawning the writer;
+  // even a regression that replaces the FIFO can't strand a waiting reader.
+  const reader = fs.openSync(pipe, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+  try {
+    const piped = await run(...hi, pipe, '--sync');
+    const buf = Buffer.alloc(32);
+    check('-o: a named pipe gets the output and stays', piped.code === 0 && fs.lstatSync(pipe).isFIFO() &&
+      buf.toString('utf8', 0, fs.readSync(reader, buf)).trim() === 'hi', piped.err);
+  } finally { fs.closeSync(reader); }
   const linked = await run(...hi, link);
   check('-o: a link stays, and its target gets the output', linked.code === 0 && fs.lstatSync(link).isSymbolicLink() && fs.readFileSync(target, 'utf8').trim() === 'hi', linked.err);
-  // Not as root, for whom a mistake here would take the device away.
-  if (process.getuid() !== 0) {
-    const none = await run(...hi, '/dev/null');
-    check('-o: the null device', none.code === 0 && fs.lstatSync('/dev/null').isCharacterDevice(), none.err);
-  }
+  const old = path.join(dir, 'old.txt');
+  fs.writeFileSync(target, 'original'); fs.linkSync(target, old);
+  const regular = await run(...hi, target, '--sync');
+  check('-o: regular files are replaced, not truncated', regular.code === 0 &&
+    fs.readFileSync(old, 'utf8') === 'original' && fs.readFileSync(target, 'utf8').trim() === 'hi', regular.err);
+  // Never give a potentially regressed binary a system path to replace.
+  const device = path.join(dir, 'null');
+  fs.symlinkSync('/dev/null', device);
+  const none = await run(...hi, device, '--sync');
+  check('-o: sync skips the null device', none.code === 0 && fs.lstatSync(device).isSymbolicLink() && fs.statSync(device).isCharacterDevice(), none.err);
   const agent = await run('agent', '--no-llm', '--allow-private-networks', '--url', `${base}/start`, '--task', '/extract {"first":"li"}');
   check('agent: a command without a model', agent.code === 0 && agent.out.toString().trim() === '{"first":"first"}', agent.out + agent.err);
   fs.writeFileSync(`${dir}/saved.js`, `await page.goto(${JSON.stringify(`${base}/start`)}); return page.extract({ first: 'li' });`);
