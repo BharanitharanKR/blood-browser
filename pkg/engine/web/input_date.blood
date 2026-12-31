@@ -107,10 +107,42 @@ priv fn date_partial(e: DateEdit) -> bool {
     false
 }
 
+priv fn date_read(f: FieldState) -> DateEdit {
+    DateEdit {
+        kind: f.date_kind.clone()
+        seconds: f.date_seconds
+        millis: f.date_millis
+        at: f.date_at
+        typed: f.date_typed.clone()
+        typed_at: f.date_typed_at
+        focus: f.date_focus
+        parts: [f.date_year, f.date_month, f.date_week, f.date_day, f.date_half, f.date_hour, f.date_minute, f.date_second, f.date_ms]
+    }
+}
+
+priv fn date_store(mut f: FieldState, move e: DateEdit) {
+    f.date_kind = move e.kind
+    f.date_seconds = e.seconds
+    f.date_millis = e.millis
+    f.date_at = e.at
+    f.date_typed = move e.typed
+    f.date_typed_at = e.typed_at
+    f.date_focus = e.focus
+    f.date_year = e.parts[PART_YEAR]
+    f.date_month = e.parts[PART_MONTH]
+    f.date_week = e.parts[PART_WEEK]
+    f.date_day = e.parts[PART_DAY]
+    f.date_half = e.parts[PART_HALF]
+    f.date_hour = e.parts[PART_HOUR]
+    f.date_minute = e.parts[PART_MINUTE]
+    f.date_second = e.parts[PART_SECOND]
+    f.date_ms = e.parts[PART_MS]
+}
+
 /// The parts as the last key left them, unless something else changed the value or the type since.
 priv fn date_open(mut rt: js.Runtime, n: base.NodeId, t: str) -> DateEdit {
     let i = field_ix(mut rt.host, n)
-    let e = rt.host.html_api.data[i].date.clone()
+    let e = date_read(rt.host.html_api.data[i])
     let x = input_parse(t, HTMLInputElement_value(rt, n))
     let mine = input_parse(t, date_join(e))
     let same = e.kind == t && (if x.is_finite() { x == mine } else { !mine.is_finite() && (rt.host.html_api.data[i].bad_input || !date_partial(e)) })
@@ -139,7 +171,7 @@ priv fn date_close(mut rt: js.Runtime, n: base.NodeId, move e: DateEdit) {
     let old = input_parse(e.kind, HTMLInputElement_value(rt, n))
     let new = input_parse(e.kind, text)
     let changed = if new.is_finite() { new != old } else { old.is_finite() }
-    rt.host.html_api.data[i].date = move e
+    date_store(mut rt.host.html_api.data[i], move e)
     if changed { HTMLInputElement_set_value(mut rt, n, text) catch { js.Throw { .. } => return } }
     if rt.host.html_api.data[i].bad_input != bad {
         rt.host.html_api.data[i].bad_input = bad
@@ -302,10 +334,10 @@ priv fn date_key(mut rt: js.Runtime, n: base.NodeId, t: str, k: KeyStroke) {
 priv fn date_blur(mut rt: js.Runtime, n: base.NodeId) {
     if html_tag(rt.host.doc, n) != "input" { return }
     let i = rt.host.html_api.fields.lookup(html_key(rt.host, n)) ?? return
-    if rt.host.html_api.data[i].date.typed == "" { return }
+    if rt.host.html_api.data[i].date_typed == "" { return }
     let t = input_type(rt.host.doc, n)
     if !temporal(t) { return }
-    rt.host.html_api.data[i].date.focus = rt.host.html_api.focus_moves
+    rt.host.html_api.data[i].date_focus = rt.host.html_api.focus_moves
     let e = date_open(mut rt, n, t)
     let order = date_order(e)
     let p = order[std.num.min(e.at, order.len() - 1)]
