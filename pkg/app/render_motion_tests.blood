@@ -192,3 +192,19 @@ test "a picture of an element scrolls the boxes around it and leaves the page al
         assert p.evaluate("[o.scrollTop>0,o.scrollLeft>0,i.scrollTop>0,i.scrollLeft>0,k.scrollTop,scrollY]")? == "[true,true,true,true,0,0]"
     }
 }
+
+test "selector scroll uses the finished position of an animated spacer" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let o = render(Job {
+            width:200,height:150,selector:"#t",animations:"finish"
+            html:.Some("""
+                <!doctype html><style>body{margin:0}@keyframes grow{from{height:0}to{height:300px}}</style>
+                <div style="height:1500px"></div><div style="width:120px;height:60px;overflow:auto">
+                <div style="animation:grow 60s linear both"></div><div id=t style="width:40px;height:20px;background:lime"></div></div>
+                """)
+        })
+        assert o.ok() && o.width == 40 && o.height == 20
+        let png = image.decode(o.body,image.Caps.default())?
+        for i in 0..800 { assert png.pixels[i*4] == 0 && png.pixels[i*4+1] == 255 && png.pixels[i*4+2] == 0 }
+    }
+}
