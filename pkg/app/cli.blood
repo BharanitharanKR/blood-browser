@@ -340,10 +340,14 @@ priv fn emit(b: Batch, n: u64, move o: Output) -> u8 needs { std.sys.Host, std.o
         std.sys.Stdio.write_out(data)?
     } else {
         let path = b.output.replace("{n}", "$n")
-        let there = (try std.sys.Fs.lstat(path)).ok()
-        if there is .Some(st) && st.kind is .Symlink | .Other {
-            write_through(path, data, b.synced)?
-            return code
+        // Only a missing entry is safe to treat like a new regular file.
+        // On any other lookup error, don't risk renaming over a link or device.
+        match try std.sys.Fs.lstat(path) {
+            .Err(e) => if !(e.kind is .NotFound) { fail e }
+            .Ok(st) => if st.kind is .Symlink | .Other {
+                write_through(path, data, b.synced)?
+                return code
+            }
         }
         // Keep private staging, permission preservation and atomic publication.
         // Generated files need not stall on two disk flushes unless requested.
