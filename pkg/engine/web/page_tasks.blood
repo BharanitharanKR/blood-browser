@@ -29,7 +29,7 @@ pub enum Task {
     AskTravel { url: str, slot: u64, same: bool }
     /// The document goes, or is asked whether it may: win_unload.blood.
     Unload { ask: bool }
-    ScriptUrl(str)
+    ScriptUrl((str, NavigationSource))
 }
 
 @derive(Copy, Eq, Show)
@@ -160,6 +160,7 @@ pub fn reset_page(mut p: Page) {
     p.host.bindings = Bindings {}
     p.host.dom = DomState {}
     p.host.reset()
+    renew_jit(mut p.host)
 }
 
 /// Lend the page's state to heap `ix`, which keeps what belongs to itself.
