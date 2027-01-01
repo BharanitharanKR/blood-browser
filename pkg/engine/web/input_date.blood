@@ -99,6 +99,11 @@ priv fn date_join(e: DateEdit) -> str {
         let ms = if e.millis { e.parts[PART_MS] } else { 0 }
         text.push("${digits(hour.to_i64(), 2)}:${digits(e.parts[PART_MINUTE].to_i64(), 2)}:${digits(second.to_i64(), 2)}.${digits(ms.to_i64(), 3)}")
     }
+    // A time control keeps the precision of its visible fields, including zero.
+    if e.kind == "time" && e.seconds {
+        if e.millis { return text }
+        return base.own(text[..8])
+    }
     input_datetime_text(e.kind, input_parse(e.kind, text))
 }
 
@@ -153,8 +158,11 @@ priv fn date_open(mut rt: js.Runtime, n: base.NodeId, t: str) -> DateEdit {
         e.typed = ""
     }
     let step = input_step(rt.host.doc, n, t)
-    e.millis = e.parts[PART_MS] > 0 || js.num.fmod(step, 1000.0) != 0.0
-    e.seconds = e.millis || e.parts[PART_SECOND] > 0 || js.num.fmod(step, 60000.0) != 0.0
+    // A leading zero can hide the only nonzero seconds or milliseconds.
+    // Keep the fields for this edit, including after advancing to AM/PM.
+    let typing = same && e.focus == rt.host.html_api.focus_moves
+    e.millis = (typing && e.millis) || e.parts[PART_MS] > 0 || js.num.fmod(step, 1000.0) != 0.0
+    e.seconds = e.millis || (typing && e.seconds) || e.parts[PART_SECOND] > 0 || js.num.fmod(step, 60000.0) != 0.0
     if e.focus != rt.host.html_api.focus_moves {
         e.focus = rt.host.html_api.focus_moves
         e.at = 0

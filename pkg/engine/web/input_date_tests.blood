@@ -139,3 +139,43 @@ test "input: temporal editing follows a new step and replacement default" {
     assert p.evaluate("x.setAttribute('value','2024-01-02');x.value==='2024-01-02' && !x.validity.badInput")? == "true"
     }
 }
+
+test "input: a leading zero keeps seconds and milliseconds editable" {
+    provide { jsjit.RunGenerated.Off } {
+        let p = input_page("")?
+        defer p.close()
+        assert date_trail(mut p, "time value=10:15:32", "R R '05")? == "10:15:32 10:15:32 10:15:00 10:15:05"
+        assert p.evaluate("log")? == "\"icic\""
+        assert date_trail(mut p, "time value=10:15:32.123", "R R R '005")?.ends_with("10:15:32.000 10:15:32.000 10:15:32.005")
+        assert p.evaluate("log")? == "\"icic\""
+        assert date_trail(mut p, "time value=10:15:32", "R R '00p")?.ends_with("22:15:00")
+        assert date_trail(mut p, "time value=10:15:32.123", "R R R '000p")?.ends_with("22:15:32.000")
+        assert date_trail(mut p, "datetime-local value=2024-01-02T10:15:32", "R R R R R '05")?.ends_with("T10:15:05")
+    }
+}
+
+test "input: changing the type discards partial date edits without events" {
+    provide { jsjit.RunGenerated.Off } {
+        let p = input_page("")?
+        defer p.close()
+        let _ = date_trail(mut p, "date", "'05")?
+        assert p.evaluate("x.type='date';x.validity.badInput")? == "true"
+        assert p.evaluate("x.type='text';!x.validity.badInput && x.validity.valid && log===''")? == "true"
+        let _ = date_trail(mut p, "date", "'05")?
+        assert p.evaluate("x.setAttribute('type','time');!x.validity.badInput && log===''")? == "true"
+    }
+}
+
+test "input: length limits apply to edited text but not temporal fields" {
+    provide { jsjit.RunGenerated.Off } {
+        let p = input_page("")?
+        defer p.close()
+        let _ = date_trail(mut p, "date minlength=12", "'01022024")?
+        assert p.evaluate("x.value==='2024-01-02' && !x.validity.tooShort && x.validity.valid")? == "true"
+        let _ = date_trail(mut p, "time maxlength=2", "'0145p")?
+        assert p.evaluate("x.value==='13:45' && !x.validity.tooLong && x.validity.valid")? == "true"
+        let _ = date_trail(mut p, "text minlength=4", "'abc")?
+        assert p.evaluate("x.validity.tooShort")? == "true"
+        assert date_trail(mut p, "text maxlength=2", "'abc")?.ends_with("ab")
+    }
+}
