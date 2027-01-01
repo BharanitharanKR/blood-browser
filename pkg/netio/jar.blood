@@ -59,7 +59,11 @@ priv fn valid_cookie(c: Cookie) -> bool {
     true
 }
 
-pub fn Jar.put(mut jar: Jar, move c: Cookie, now: i64, local: bool = false, replay: bool = false) {
+pub fn Jar.put(mut jar: Jar, move c: Cookie, now: i64, local: bool = false) {
+    jar.put_value(move c, now, local, false)
+}
+
+priv fn Jar.put_value(mut jar: Jar, move c: Cookie, now: i64, local: bool, replay: bool) {
     if !valid_cookie(c) { return }
     // Report only the accepted operation. The context applies its own
     // expiry and capacity limits, since this page may have an older jar.
@@ -120,7 +124,7 @@ pub fn Jar.take_changes(mut jar: Jar) -> Vec<Cookie> { std.mem.take(mut jar.chan
 /// order. Use the same replacement and eviction rules as the page.
 pub fn merge_cookie_changes(move current: Vec<Cookie>, changes: Vec<Cookie>, now: i64) -> Vec<Cookie> {
     let jar = Jar { list: move current }
-    for c in changes { jar.put(c.clone(), now, false, true) }
+    for c in changes { jar.put_value(c.clone(), now, false, true) }
     jar.all(now)
 }
 
