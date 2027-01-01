@@ -95,3 +95,30 @@ test "a new cookie without SameSite goes along with a cross-site POST navigation
     jar.put(Cookie { name: "old", value: "1", domain: "site.test" }, 10)
     assert posted(jar, u, 10) == ""
 }
+
+test "shared cookie age follows the current value across stale tabs and recreation" {
+    let u = std.url.parse("https://site.test/")?
+    let local = Jar.new()
+    local.set_line(u,"key=one",.Http,.Same,true,100)
+    let peer = Jar.new()
+    peer.set_line(u,"key=two",.Http,.Same,true,150)
+    local.watch_changes()
+    local.set_line(u,"key=one",.Script,.Same,false,300)
+    let writes = local.take_changes()
+    assert posted(local,u,300) == ""
+    let changed = merge_cookie_changes(peer.all(300),writes,301)
+    assert changed[0].created == 300
+    let same = merge_cookie_changes(local.all(300),writes,301)
+    assert same[0].created == 100
+    let missing = merge_cookie_changes([],writes,301)
+    assert missing[0].created == 300
+    local.set_line(u,"key=one; Max-Age=0",.Script,.Same,false,310)
+    local.set_line(u,"key=one",.Script,.Same,false,311)
+    let fresh = merge_cookie_changes(move same,local.take_changes(),312)
+    assert fresh[0].created == 311
+    local.set_line(u,"key=two",.Script,.Same,false,320)
+    local.set_line(u,"key=one",.Script,.Same,false,321)
+    local.set_line(u,"key=one",.Script,.Same,false,322)
+    let batch = merge_cookie_changes(move fresh,local.take_changes(),323)
+    assert batch[0].created == 321 && !batch[0].changed_value
+}

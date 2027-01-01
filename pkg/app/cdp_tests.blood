@@ -91,6 +91,13 @@ test "cookies keep their meaning through DevTools JSON" {
     assert (try cookie_of(std.json.Value.parse("{\"name\":\"a\",\"value\":\"1\"}")?)).is_err()
 }
 
+test "CDP identical recreation does not inherit an expired cookie's age" {
+    let all: Vec<net.Cookie> = []
+    put_cookie(mut all, net.Cookie { name:"a",value:"1",domain:"site.test",expires:.Some(200) },100)
+    put_cookie(mut all, net.Cookie { name:"a",value:"1",domain:"site.test" },300)
+    assert all.len() == 1 && all[0].created == 300
+}
+
 test "a context remembers when its cookies got their value, and DevTools isn't told" {
     let all: Vec<net.Cookie> = []
     put_cookie(mut all, net.Cookie { name: "a", value: "1", domain: "shop.test" }, 100)
