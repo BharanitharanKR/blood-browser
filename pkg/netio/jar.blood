@@ -54,9 +54,14 @@ pub fn cookie_well_formed(c: Cookie) -> bool {
     true
 }
 
+/// IP addresses and public suffixes can only be exact cookie hosts.
+pub fn cookie_host_only(domain: str) -> bool {
+    suffix(domain) == 0 || host_ip(domain) is .Some(_)
+}
+
 priv fn valid_cookie(c: Cookie) -> bool {
     if !cookie_well_formed(c) { return false }
-    if !c.host_only && (suffix(c.domain) == 0 || host_ip(c.domain) is .Some(_)) { return false }
+    if !c.host_only && cookie_host_only(c.domain) { return false }
     if (c.partition != "" || c.same_site == "None") && !c.secure { return false }
     c.partition == "" || cookie_site(c.partition) == c.partition
 }
@@ -218,7 +223,7 @@ pub fn Jar.set_line(mut jar: Jar, u: std.url.Url, line: str, src: CookieFrom, re
     if !domain.is_empty() {
         if domain.starts_with(".") { domain = net.own(domain[1..]) }
         if domain.is_empty() || domain.ends_with(".") || !matches_domain(u.host, domain) { return }
-        if suffix(domain) == 0 || host_ip(domain) is .Some(_) {
+        if cookie_host_only(domain) {
             if domain != u.host { return }
         } else { c.domain = move domain; c.host_only = false }
     }
