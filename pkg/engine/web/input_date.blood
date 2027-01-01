@@ -164,7 +164,7 @@ priv fn date_open(mut rt: js.Runtime, n: base.NodeId, t: str) -> DateEdit {
 }
 
 /// Keep the parts, and give the field the value they make.
-priv fn date_close(mut rt: js.Runtime, n: base.NodeId, move e: DateEdit) {
+priv fn date_close(mut rt: js.Runtime, n: base.NodeId, move e: DateEdit) needs { jsjit.RunGenerated } {
     let i = field_ix(mut rt.host, n)
     let text = date_join(e)
     let bad = text == "" && date_partial(e)
@@ -307,7 +307,7 @@ priv fn date_letter(rt: js.Runtime, mut e: DateEdit, p: u64, letter: str) {
     if k > 0 && k <= names.len().to_i64() { e.parts[p] = k.to_i32() - 1 + first }
 }
 
-priv fn date_key(mut rt: js.Runtime, n: base.NodeId, t: str, k: KeyStroke) {
+priv fn date_key(mut rt: js.Runtime, n: base.NodeId, t: str, k: KeyStroke) needs { jsjit.RunGenerated } {
     if has_html(rt.host.doc, n, "readonly") { return }
     let e = date_open(mut rt, n, t)
     let order = date_order(e)
@@ -331,7 +331,7 @@ priv fn date_key(mut rt: js.Runtime, n: base.NodeId, t: str, k: KeyStroke) {
 }
 
 /// The field loses the focus.
-priv fn date_blur(mut rt: js.Runtime, n: base.NodeId) {
+priv fn date_blur(mut rt: js.Runtime, n: base.NodeId) needs { jsjit.RunGenerated } {
     if html_tag(rt.host.doc, n) != "input" { return }
     let i = rt.host.html_api.fields.lookup(html_key(rt.host, n)) ?? return
     if rt.host.html_api.data[i].date_typed == "" { return }

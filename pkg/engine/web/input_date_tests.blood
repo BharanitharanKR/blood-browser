@@ -2,7 +2,7 @@ namespace web
 
 /// Press keys in one input: `keys` has a word for each, or digits and letters to type one by one after a `'`.
 /// Tells the value after each key, `!` for a half filled field.
-priv fn date_trail(mut p: Page, attrs: str, keys: str) -> str fails { std.sys.IoError, ScriptError, LoadError } {
+priv fn date_trail(mut p: Page, attrs: str, keys: str) -> str needs { jsjit.RunGenerated } fails { std.sys.IoError, ScriptError, LoadError } {
     let _ = p.evaluate("document.body.innerHTML=\"<input id=x type=$attrs>\";window.x=document.querySelector('#x');log='';for(const k of ['beforeinput','input','change'])x.addEventListener(k,e=>log+=k[0]+(e.isTrusted?'':'?'));x.focus()")?
     let out = ""
     for word in keys.split(" ") {
@@ -19,6 +19,7 @@ priv fn date_trail(mut p: Page, attrs: str, keys: str) -> str fails { std.sys.Io
 
 // What Chrome 159 gives, with the month before the day.
 test "input: typed keys fill the parts of a date or time input in turn" {
+    provide { jsjit.RunGenerated.Off } {
     let p = input_page("")?
     defer p.close()
     for row in [
@@ -51,9 +52,11 @@ test "input: typed keys fill the parts of a date or time input in turn" {
         ("datetime-local", "'01022024 R '0145P", " ! ! ! ! ! ! ! ! ! ! ! ! 2024-01-02T13:45")
         ("datetime-local max=9999-12-31T23:59", "'010220240145P", " ! ! ! ! ! ! ! ! ! ! ! 2024-01-02T13:45")
     ] { assert date_trail(mut p, row.0, row.1)? == row.2 }
+    }
 }
 
 test "input: arrow keys step the parts of a date or time input" {
+    provide { jsjit.RunGenerated.Off } {
     let p = input_page("")?
     defer p.close()
     for row in [
@@ -90,9 +93,11 @@ test "input: arrow keys step the parts of a date or time input" {
         ("date value=2024-05-06", "PageUp Home", "2024-05-06 2024-05-06")
     ] { assert date_trail(mut p, row.0, row.1)? == row.2 }
     assert date_trail(mut p, "date value=2024-05-06", "R R Backspace U")?.ends_with(p.evaluate("new Date().getFullYear()+'-05-06'")?.replace("\"", ""))
+    }
 }
 
 test "input: a date input tells the page of each new value and keeps half of one" {
+    provide { jsjit.RunGenerated.Off } {
     let p = input_page("")?
     defer p.close()
     let _ = date_trail(mut p, "time", "'0145")?
@@ -117,9 +122,11 @@ test "input: a date input tells the page of each new value and keeps half of one
     // A lone 0 is no month: leaving makes it the first.
     let _ = date_trail(mut p, "date value=2024-05-06", "'0")?
     assert p.evaluate("log='';x.blur();log+x.value")? == "\"ic2024-01-06\""
+    }
 }
 
 test "input: temporal editing follows a new step and replacement default" {
+    provide { jsjit.RunGenerated.Off } {
     let p = input_page("")?
     defer p.close()
     let _ = date_trail(mut p, "time value=13:45 step=60", "R")?
@@ -130,4 +137,5 @@ test "input: temporal editing follows a new step and replacement default" {
     let _ = date_trail(mut p, "date", "'05")?
     assert p.evaluate("x.validity.badInput")? == "true"
     assert p.evaluate("x.setAttribute('value','2024-01-02');x.value==='2024-01-02' && !x.validity.badInput")? == "true"
+    }
 }
